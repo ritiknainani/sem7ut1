@@ -398,177 +398,515 @@ where $P(w_i | w_{i-1}) = \frac{Count(w_{i-1}, w_i)}{Count(w_{i-1})}$
 
 ---
 
-### Q19) Numericals
+> [!CAUTION]
+> **EXAM TIP: HMM Viterbi numerical is CONFIRMED as the only numerical coming. Master this section thoroughly — show every step, draw the trellis table, and clearly state the backtracking path.**
 
-#### Q19a) Viterbi Algorithm for POS Tagging
+### Q19) Numericals — HMM & Viterbi (MOST IMPORTANT)
+
+---
+
+#### 🔴 How to Solve ANY Viterbi Problem (Master Template)
+
+**The Viterbi Algorithm** finds the most likely sequence of hidden states (POS tags) given a sequence of observations (words).
+
+**Formula at each step:**
+
+$$V_t(j) = \max_{i} \left[ V_{t-1}(i) \times A(i \rightarrow j) \right] \times B(j, O_t)$$
+
+Where:
+- $V_t(j)$ = Viterbi probability of state $j$ at time $t$
+- $A(i \rightarrow j)$ = Transition probability from state $i$ to state $j$
+- $B(j, O_t)$ = Emission probability of observation $O_t$ from state $j$
+- **Backpointer** = store which state $i$ gave the maximum (for traceback)
+
+**Steps:**
+1. **Initialize:** $V_1(j) = \pi(j) \times B(j, O_1)$ for all states $j$
+2. **Recurse:** For each subsequent word, compute $V_t(j)$ using above formula for ALL states
+3. **Terminate:** Pick the state with highest $V_T$ at the last time step
+4. **Backtrace:** Follow backpointers from last to first to get the tag sequence
+
+```mermaid
+flowchart LR
+    subgraph "Viterbi Algorithm Flow"
+        I["Initialize<br/>V₁(j) = π(j) × B(j,O₁)"] --> R["Recurse<br/>V_t(j) = max[V_{t-1}(i) × A(i→j)] × B(j,O_t)"]
+        R --> T["Terminate<br/>Pick max V_T(j)"]
+        T --> B["Backtrace<br/>Follow backpointers ← ← ←"]
+    end
+```
+
+---
+
+#### Q19a) Viterbi Algorithm — "the light book"
 
 **Given:**
-*   Sentence: `the light book`
-*   Initial Probability ($\pi$): DT=0.45, NN=0.29, VB=0.01, JJ=0.25
-*   Transition & Emission Matrices provided in question.
+- Sentence: **the light book** (3 words)
+- Tags: DT, NN, VB, JJ (4 states)
+- Initial Probability (π): DT=0.45, NN=0.29, VB=0.01, JJ=0.25
 
-**Step 1: Initialization (Word 1: `the`)**
-Formula: $V_1(Tag) = \pi(Tag) \times Emission(the | Tag)$
-*   $V_1(DT) = 0.45 \times 0.30 = 0.135$
-*   $V_1(NN) = 0.29 \times 0.1 = 0.029$
-*   $V_1(VB) = 0.01 \times 0 = 0$
-*   $V_1(JJ) = 0.25 \times 0 = 0$
+**Transition Matrix A:**
 
-**Step 2: Iteration 1 (Word 2: `light`)**
-Formula: $V_2(Tag_j) = \max_{Tag_i} [ V_1(Tag_i) \times Transition(Tag_i \rightarrow Tag_j) ] \times Emission(light | Tag_j)$
+| From \ To | DT | NN | VB | JJ |
+|---|---|---|---|---|
+| **DT** | 0 | 0.5 | 0.00001 | 0.60 |
+| **NN** | 0 | 0.2 | 0.30 | 0.002 |
+| **VB** | 0 | 0.3 | 0.10 | 0 |
+| **JJ** | 0 | 0.2 | 0.001 | 0 |
 
-Calculate inner max paths:
-*   To DT: All transitions to DT are 0. So $V_2(DT) = 0$.
-*   To NN:
-    *   From DT: $0.135 \times 0.5 = 0.0675$ (Max)
-    *   From NN: $0.029 \times 0.2 = 0.0058$
-    $V_2(NN) = 0.0675 \times 0.003 = 0.0002025$ (Backpointer: DT)
-*   To VB:
-    *   From DT: $0.135 \times 0.00001 = 0.00000135$ (Max)
-    *   From NN: $0.029 \times 0.30 = 0.0087$ (Actual Max is from NN, let's recalculate accurately)
-    *   Wait, let's look at previous states. $V_1(DT)=0.135, V_1(NN)=0.029, VB=0, JJ=0$.
-    *   To VB from NN = $0.029 \times 0.30 = 0.0087$.
-    *   To VB from DT = $0.135 \times 0.00001 = 1.35 \times 10^{-6}$.
-    *   Max is from NN: $0.0087$.
-    $V_2(VB) = 0.0087 \times 0.06 = 0.000522$ (Backpointer: NN)
-*   To JJ:
-    *   From DT: $0.135 \times 0.60 = 0.081$ (Max)
-    *   From NN: $0.029 \times 0.002 = 0.000058$
-    $V_2(JJ) = 0.081 \times 0.002 = 0.000162$ (Backpointer: DT)
+**Emission Matrix B:**
 
-**Step 3: Iteration 2 (Word 3: `book`)**
-States at $t=2$: NN=0.0002025, VB=0.000522, JJ=0.000162
-Formula: $V_3(Tag_j) = \max_{Tag_i} [ V_2(Tag_i) \times Transition(Tag_i \rightarrow Tag_j) ] \times Emission(book | Tag_j)$
-
-Note: Emission for `book` is only non-zero for NN (0.003) and VB (0.01). So we only calculate for NN and VB.
-*   To NN:
-    *   From NN: $0.0002025 \times 0.2 = 0.0000405$
-    *   From VB: $0.000522 \times 0.3 = 0.0001566$ (Max)
-    *   From JJ: $0.000162 \times 0.2 = 0.0000324$
-    $V_3(NN) = 0.0001566 \times 0.003 = 4.698 \times 10^{-7}$ (Backpointer: VB)
-
-*   To VB:
-    *   From NN: $0.0002025 \times 0.30 = 0.00006075$
-    *   From VB: $0.000522 \times 0.10 = 0.0000522$
-    *   From JJ: $0.000162 \times 0.001 = 1.62 \times 10^{-7}$
-    *   Max is from NN: $0.00006075$.
-    $V_3(VB) = 0.00006075 \times 0.01 = 6.075 \times 10^{-7}$ (Backpointer: NN)
-
-**Step 4: Termination & Backtracking**
-*   Max at $V_3$ is VB ($6.075 \times 10^{-7}$).
-*   Backtrack from VB (Word 3) -> NN (Word 2) -> DT (Word 1).
-*   **Most Likely Tag Sequence:** `DT NN VB` -> `the/DT light/NN book/VB`
+| Tag | the | light | book |
+|---|---|---|---|
+| **DT** | 0.30 | 0 | 0 |
+| **NN** | 0.1 | 0.003 | 0.003 |
+| **VB** | 0 | 0.06 | 0.01 |
+| **JJ** | 0 | 0.002 | 0 |
 
 ---
 
-#### Q19b) Likelihood of sequence
+**STEP 1: Initialization — Word 1: "the"**
 
-**Sequence:** "Book/VB Ticket/NN"
+$V_1(j) = \pi(j) \times B(j, \text{"the"})$
 
-**Formula:**
-Probability = $P(VB | <s>) \times P(Book | VB) \times P(NN | VB) \times P(Ticket | NN)$
-
-**Calculation:**
-*   $P(VB | <s>) = 0.3$ (from Trans Matrix)
-*   $P(Book | VB) = 0.3$ (from Emission Matrix)
-*   $P(NN | VB) = 0.7$ (from Trans Matrix)
-*   $P(Ticket | NN) = 0.6$ (from Emission Matrix)
-
-Likelihood = $0.3 \times 0.3 \times 0.7 \times 0.6 = 0.0378$
+| State | π(j) | × | B(j, "the") | = | V₁(j) | Backpointer |
+|---|---|---|---|---|---|---|
+| **DT** | 0.45 | × | 0.30 | = | **0.1350** | — |
+| **NN** | 0.29 | × | 0.10 | = | **0.0290** | — |
+| **VB** | 0.01 | × | 0.00 | = | **0** | — |
+| **JJ** | 0.25 | × | 0.00 | = | **0** | — |
 
 ---
 
-#### Q19c) HMM Bigram Corpus Calculation
+**STEP 2: Recursion — Word 2: "light"**
+
+For each target state $j$, compute: $V_2(j) = \max_i[V_1(i) \times A(i,j)] \times B(j, \text{"light"})$
+
+Only DT and NN have non-zero $V_1$ values (0.135 and 0.029), so only transitions from these matter.
+
+**State DT:** All transitions TO DT = 0, so $V_2(DT) = 0$
+
+**State NN:**
+| From | V₁(i) | × | A(i→NN) | = | Path Value |
+|---|---|---|---|---|---|
+| DT | 0.1350 | × | 0.5 | = | **0.0675** ← MAX |
+| NN | 0.0290 | × | 0.2 | = | 0.0058 |
+
+$V_2(NN) = 0.0675 \times B(NN, \text{"light"}) = 0.0675 \times 0.003 = \mathbf{2.025 \times 10^{-4}}$ → Backpointer: **DT**
+
+**State VB:**
+| From | V₁(i) | × | A(i→VB) | = | Path Value |
+|---|---|---|---|---|---|
+| DT | 0.1350 | × | 0.00001 | = | 1.35 × 10⁻⁶ |
+| NN | 0.0290 | × | 0.30 | = | **0.0087** ← MAX |
+
+$V_2(VB) = 0.0087 \times B(VB, \text{"light"}) = 0.0087 \times 0.06 = \mathbf{5.22 \times 10^{-4}}$ → Backpointer: **NN**
+
+**State JJ:**
+| From | V₁(i) | × | A(i→JJ) | = | Path Value |
+|---|---|---|---|---|---|
+| DT | 0.1350 | × | 0.60 | = | **0.0810** ← MAX |
+| NN | 0.0290 | × | 0.002 | = | 5.8 × 10⁻⁵ |
+
+$V_2(JJ) = 0.0810 \times B(JJ, \text{"light"}) = 0.0810 \times 0.002 = \mathbf{1.62 \times 10^{-4}}$ → Backpointer: **DT**
+
+**Summary after Word 2:**
+
+| State | V₂ Value | Backpointer |
+|---|---|---|
+| DT | 0 | — |
+| NN | 2.025 × 10⁻⁴ | DT |
+| **VB** | **5.22 × 10⁻⁴** (highest) | NN |
+| JJ | 1.62 × 10⁻⁴ | DT |
+
+---
+
+**STEP 3: Recursion — Word 3: "book"**
+
+Emission B(j, "book"): DT=0, NN=0.003, VB=0.01, JJ=0 → Only compute for NN and VB.
+
+Active previous states: NN (2.025×10⁻⁴), VB (5.22×10⁻⁴), JJ (1.62×10⁻⁴)
+
+**State NN:**
+| From | V₂(i) | × | A(i→NN) | = | Path Value |
+|---|---|---|---|---|---|
+| NN | 2.025×10⁻⁴ | × | 0.2 | = | 4.05 × 10⁻⁵ |
+| VB | 5.22×10⁻⁴ | × | 0.3 | = | **1.566 × 10⁻⁴** ← MAX |
+| JJ | 1.62×10⁻⁴ | × | 0.2 | = | 3.24 × 10⁻⁵ |
+
+$V_3(NN) = 1.566 \times 10^{-4} \times 0.003 = \mathbf{4.698 \times 10^{-7}}$ → Backpointer: **VB**
+
+**State VB:**
+| From | V₂(i) | × | A(i→VB) | = | Path Value |
+|---|---|---|---|---|---|
+| NN | 2.025×10⁻⁴ | × | 0.30 | = | **6.075 × 10⁻⁵** ← MAX |
+| VB | 5.22×10⁻⁴ | × | 0.10 | = | 5.22 × 10⁻⁵ |
+| JJ | 1.62×10⁻⁴ | × | 0.001 | = | 1.62 × 10⁻⁷ |
+
+$V_3(VB) = 6.075 \times 10^{-5} \times 0.01 = \mathbf{6.075 \times 10^{-7}}$ → Backpointer: **NN**
+
+---
+
+**STEP 4: Termination & Backtracking**
+
+| State | V₃ Value |
+|---|---|
+| NN | 4.698 × 10⁻⁷ |
+| **VB** | **6.075 × 10⁻⁷** ← MAXIMUM |
+
+**Backtrace:**
+- Word 3 ("book"): **VB** (max state) → backpointer = NN
+- Word 2 ("light"): **NN** → backpointer = DT
+- Word 1 ("the"): **DT**
+
+---
+
+**★ COMPLETE VITERBI TRELLIS TABLE:**
+
+| | Word 1: "the" | Word 2: "light" | Word 3: "book" |
+|---|---|---|---|
+| **DT** | **0.1350** | 0 | 0 |
+| **NN** | 0.0290 | 2.025×10⁻⁴ (←DT) | 4.698×10⁻⁷ (←VB) |
+| **VB** | 0 | **5.22×10⁻⁴** (←NN) | **6.075×10⁻⁷** (←NN) ★ |
+| **JJ** | 0 | 1.62×10⁻⁴ (←DT) | 0 |
+
+> [!IMPORTANT]
+> **FINAL ANSWER:** Most Likely Tag Sequence = **DT → NN → VB**
+> - the/**DT** light/**NN** book/**VB**
+> - Interpretation: "the" is a Determiner, "light" is a Noun, "book" is a Verb (as in "to book")
+
+---
+
+#### Q19b) Likelihood of Sequence "Book/VB Ticket/NN"
+
+**Given:**
+
+Transition Matrix A:
+
+| | NN | VB |
+|---|---|---|
+| **\<s\>** | 0.7 | 0.3 |
+| **NN** | 0.2 | 0.7 |
+| **VB** | 0.7 | 0.2 |
+
+Emission Matrix B:
+
+| | Book | Ticket |
+|---|---|---|
+| **NN** | 0.4 | 0.6 |
+| **VB** | 0.3 | 0.7 |
+
+**Formula (Forward Probability for a given tag sequence):**
+
+$$P(\text{Book/VB, Ticket/NN}) = P(VB | \langle s \rangle) \times P(\text{Book} | VB) \times P(NN | VB) \times P(\text{Ticket} | NN)$$
+
+**Step-by-step Calculation:**
+
+| # | Component | Source | Value |
+|---|---|---|---|
+| 1 | $P(VB \| \langle s \rangle)$ | Transition: \<s\> → VB | 0.3 |
+| 2 | $P(\text{Book} \| VB)$ | Emission: VB → Book | 0.3 |
+| 3 | $P(NN \| VB)$ | Transition: VB → NN | 0.7 |
+| 4 | $P(\text{Ticket} \| NN)$ | Emission: NN → Ticket | 0.6 |
+
+$$\text{Likelihood} = 0.3 \times 0.3 \times 0.7 \times 0.6 = \mathbf{0.0378}$$
+
+---
+
+#### Q19c) HMM from Corpus + Viterbi Decoding
 
 **Corpus:**
-1) `<s> a/DT dog/NN chases/V a/DT cat/NN </s>`
-2) `<s> the/DT dog/NN barks/V loudly/RB </s>`
-3) `<s> a/DT cat/NN runs/V fast/RB </s>`
+1. `<s> a/DT dog/NN chases/V a/DT cat/NN </s>`
+2. `<s> the/DT dog/NN barks/V loudly/RB </s>`
+3. `<s> a/DT cat/NN runs/V fast/RB </s>`
 
-**i) Computations:**
+---
 
-**Tag Counts:**
-`<s>`: 3, `DT`: 4 (a, a, the, a), `NN`: 4 (dog, cat, dog, cat), `V`: 3 (chases, barks, runs), `RB`: 2 (loudly, fast), `</s>`: 3
+**Part (i): Compute Transition and Emission Probabilities**
 
-**Transition Probabilities $P(T_i | T_{i-1}) = \frac{Count(T_{i-1}, T_i)}{Count(T_{i-1})}$:**
-*   $P(DT | <s>) = 3 / 3 = 1.0$
-*   $P(NN | DT) = 4 / 4 = 1.0$
-*   $P(V | NN) = 3 / 4 = 0.75$
-*   $P(DT | V) = 1 / 3 = 0.33$
-*   $P(RB | V) = 2 / 3 = 0.67$
-*   $P(NN | V) = 0 / 3 = 0$
-*   $P(</s> | NN) = 1 / 4 = 0.25$
-*   $P(</s> | RB) = 2 / 2 = 1.0$
+**Step 1: Count tag occurrences**
 
-**Emission Probabilities $P(Word | Tag) = \frac{Count(Word, Tag)}{Count(Tag)}$:**
-*   $P(a | DT) = 3 / 4 = 0.75$
-*   $P(the | DT) = 1 / 4 = 0.25$
-*   $P(dog | NN) = 2 / 4 = 0.5$
-*   $P(cat | NN) = 2 / 4 = 0.5$
-*   $P(chases | V) = 1 / 3 = 0.33$
+| Tag | Occurrences | Count |
+|---|---|---|
+| \<s\> | Start of each sentence | 3 |
+| DT | a, a, the, a | 4 |
+| NN | dog, cat, dog, cat | 4 |
+| V | chases, barks, runs | 3 |
+| RB | loudly, fast | 2 |
+| \</s\> | End of each sentence | 3 |
 
-**ii) Decode "The cat chases the dog" using Viterbi:**
-*(Abbreviated steps due to space - apply same formula as 19a)*
-*   **The:** $V_1(DT) = P(DT|<s>) \times P(the|DT) = 1.0 \times 0.25 = 0.25$
-*   **cat:** $V_2(NN) = V_1(DT) \times P(NN|DT) \times P(cat|NN) = 0.25 \times 1.0 \times 0.5 = 0.125$
-*   **chases:** $V_3(V) = V_2(NN) \times P(V|NN) \times P(chases|V) = 0.125 \times 0.75 \times 0.33 = 0.031$
-*   **the:** $V_4(DT) = V_3(V) \times P(DT|V) \times P(the|DT) = 0.031 \times 0.33 \times 0.25 = 0.0025$
-*   **dog:** $V_5(NN) = V_4(DT) \times P(NN|DT) \times P(dog|NN) = 0.0025 \times 1.0 \times 0.5 = 0.00125$
-*   **Tag Sequence:** `DT NN V DT NN`
+**Step 2: Count tag bigrams (transitions)**
+
+| Bigram (prev → next) | From sentences | Count |
+|---|---|---|
+| \<s\> → DT | S1, S2, S3 | 3 |
+| DT → NN | (a→dog), (the→dog), (a→cat), (a→cat) | 4 |
+| NN → V | (dog→chases), (dog→barks), (cat→runs) | 3 |
+| NN → \</s\> | (cat→\</s\>) in S1 | 1 |
+| V → DT | (chases→a) in S1 | 1 |
+| V → RB | (barks→loudly), (runs→fast) | 2 |
+| RB → \</s\> | (loudly→\</s\>), (fast→\</s\>) | 2 |
+
+**Step 3: Transition Probabilities** $P(T_j | T_i) = \frac{C(T_i, T_j)}{C(T_i)}$
+
+| Transition | Count | / Total of prev tag | Probability |
+|---|---|---|---|
+| $P(DT \| \langle s \rangle)$ | 3 | / 3 | **1.00** |
+| $P(NN \| DT)$ | 4 | / 4 | **1.00** |
+| $P(V \| NN)$ | 3 | / 4 | **0.75** |
+| $P(\langle /s \rangle \| NN)$ | 1 | / 4 | **0.25** |
+| $P(DT \| V)$ | 1 | / 3 | **0.333** |
+| $P(RB \| V)$ | 2 | / 3 | **0.667** |
+| $P(\langle /s \rangle \| RB)$ | 2 | / 2 | **1.00** |
+
+**Step 4: Emission Probabilities** $P(W | T) = \frac{C(W, T)}{C(T)}$
+
+| Emission | Count | / Tag total | Probability |
+|---|---|---|---|
+| $P(a \| DT)$ | 3 | / 4 | **0.75** |
+| $P(the \| DT)$ | 1 | / 4 | **0.25** |
+| $P(dog \| NN)$ | 2 | / 4 | **0.50** |
+| $P(cat \| NN)$ | 2 | / 4 | **0.50** |
+| $P(chases \| V)$ | 1 | / 3 | **0.333** |
+| $P(barks \| V)$ | 1 | / 3 | **0.333** |
+| $P(runs \| V)$ | 1 | / 3 | **0.333** |
+| $P(loudly \| RB)$ | 1 | / 2 | **0.50** |
+| $P(fast \| RB)$ | 1 | / 2 | **0.50** |
+
+---
+
+**Part (ii): Decode "The cat chases the dog" using Viterbi**
+
+Sentence: **The cat chases the dog** (5 words)
+
+Available tags: DT, NN, V, RB
+Note: Since DT is the only tag that can follow \<s\> (with prob 1.0), and transitions are quite deterministic in this small corpus, the path is largely forced.
+
+**Word 1: "The"**
+
+$V_1(j) = P(j | \langle s \rangle) \times P(\text{The} | j)$
+
+Note: "The" not in corpus exactly but "the" is. Treating as case-insensitive → $P(the|DT) = 0.25$
+
+| State | P(j\|\<s\>) | × | P(The\|j) | = | V₁(j) |
+|---|---|---|---|---|---|
+| **DT** | 1.00 | × | 0.25 | = | **0.2500** |
+| NN | 0 | × | 0 | = | 0 |
+| V | 0 | × | 0 | = | 0 |
+| RB | 0 | × | 0 | = | 0 |
+
+Only DT is active. Backpointer: \<s\>
+
+**Word 2: "cat"**
+
+$V_2(j) = \max_i[V_1(i) \times A(i,j)] \times B(j, \text{cat})$
+
+Only DT is active from previous step.
+
+| State | V₁(DT) × A(DT→j) | × | B(j, cat) | = | V₂(j) |
+|---|---|---|---|---|---|
+| NN | 0.25 × 1.00 = 0.25 | × | 0.50 | = | **0.1250** |
+| DT | 0.25 × 0 = 0 | × | 0 | = | 0 |
+| V | 0.25 × 0 = 0 | × | 0 | = | 0 |
+| RB | 0.25 × 0 = 0 | × | 0 | = | 0 |
+
+V₂(NN) = **0.1250**, Backpointer: DT
+
+**Word 3: "chases"**
+
+Only NN is active from previous step.
+
+| State | V₂(NN) × A(NN→j) | × | B(j, chases) | = | V₃(j) |
+|---|---|---|---|---|---|
+| V | 0.125 × 0.75 = 0.09375 | × | 0.333 | = | **0.03123** |
+| NN | 0.125 × 0.2 = 0.025 | × | 0 | = | 0 |
+| DT | 0 | × | 0 | = | 0 |
+| RB | 0 | × | 0 | = | 0 |
+
+V₃(V) = **0.03123**, Backpointer: NN
+
+**Word 4: "the"**
+
+Only V is active from previous step.
+
+| State | V₃(V) × A(V→j) | × | B(j, the) | = | V₄(j) |
+|---|---|---|---|---|---|
+| DT | 0.03123 × 0.333 = 0.01040 | × | 0.25 | = | **0.002600** |
+| RB | 0.03123 × 0.667 = 0.02083 | × | 0 | = | 0 |
+| NN | 0 | × | 0 | = | 0 |
+| V | 0 | × | 0 | = | 0 |
+
+V₄(DT) = **0.002600**, Backpointer: V
+
+**Word 5: "dog"**
+
+Only DT is active from previous step.
+
+| State | V₄(DT) × A(DT→j) | × | B(j, dog) | = | V₅(j) |
+|---|---|---|---|---|---|
+| NN | 0.0026 × 1.00 = 0.0026 | × | 0.50 | = | **0.001300** |
+| DT | 0 | × | 0 | = | 0 |
+| V | 0 | × | 0 | = | 0 |
+| RB | 0 | × | 0 | = | 0 |
+
+V₅(NN) = **0.001300**, Backpointer: DT
+
+---
+
+**Complete Trellis Table:**
+
+| | Word 1: "The" | Word 2: "cat" | Word 3: "chases" | Word 4: "the" | Word 5: "dog" |
+|---|---|---|---|---|---|
+| **DT** | **0.2500** | 0 | 0 | **0.00260** (←V) | 0 |
+| **NN** | 0 | **0.1250** (←DT) | 0 | 0 | **0.00130** (←DT) ★ |
+| **V** | 0 | 0 | **0.03123** (←NN) | 0 | 0 |
+| **RB** | 0 | 0 | 0 | 0 | 0 |
+
+**Backtrace:** NN ← DT ← V ← NN ← DT
+
+> [!IMPORTANT]
+> **FINAL ANSWER:** Tag Sequence = **DT → NN → V → DT → NN**
+> - The/**DT** cat/**NN** chases/**V** the/**DT** dog/**NN**
+> - Path Probability = **0.001300**
 
 ---
 
 #### Q19d) Bigram Probability Calculation
 
-**Corpus Sentences:**
-1. I am Sam
-2. I like college
-3. Do Sam like college
-4. Sam I am
-5. Do I like Sam
-6. Do I like college
-7. I do like Sam
+**Corpus (7 sentences):**
 
-**(Wait, adjusting counts for precision - let's count individual unigrams first):**
-`I`: 6, `am`: 2, `Sam`: 5, `like`: 5, `college`: 3, `Do`: 3, `do`: 1, `<s>`: 7
+| # | Sentence |
+|---|---|
+| 1 | \<s\> I am Sam \</s\> |
+| 2 | \<s\> I like college \</s\> |
+| 3 | \<s\> Do Sam like college \</s\> |
+| 4 | \<s\> Sam I am \</s\> |
+| 5 | \<s\> Do I like Sam \</s\> |
+| 6 | \<s\> Do I like college \</s\> |
+| 7 | \<s\> I do like Sam \</s\> |
 
-**Bigram Frequencies (Targeted):**
-*   (like, college) = 2
-*   (like, Sam) = 3
-*   (Sam, I) = 1
-*   (Sam, like) = 1
-*   (I, am) = 2
-*   (I, like) = 4
-*   (I, do) = 1
+**Note:** Treating "Do" and "do" as the **same word** (case-insensitive) for bigram computation, which is standard practice.
 
-**Compute conditional probabilities $P(w2 | w1) = \frac{C(w1, w2)}{C(w1)}$:**
+---
+
+**Step 1: Count Unigrams**
+
+| Word | Sentences it appears in | Count |
+|---|---|---|
+| \<s\> | All 7 sentences | 7 |
+| I | S1, S2, S4, S5, S6, S7 | 6 |
+| am | S1, S4 | 2 |
+| Sam | S1, S3, S4, S5, S7 | 5 |
+| like | S2, S3, S5, S6, S7 | 5 |
+| college | S2, S3, S6 | 3 |
+| do | S3, S5, S6, S7 | 4 |
+| \</s\> | All 7 sentences | 7 |
+
+**Step 2: Count All Bigrams**
+
+| Bigram (w₁, w₂) | Occurrences | Count |
+|---|---|---|
+| (\<s\>, I) | S1, S2, S7 (S4 is \<s\> Sam) | 3 |
+| (\<s\>, do) | S3, S5, S6 | 3 |
+| (\<s\>, Sam) | S4 | 1 |
+| (I, am) | S1, S4 | 2 |
+| (I, like) | S2 | 1 |
+| (I, do) | S7 | 1 |
+| (do, Sam) | S3 | 1 |
+| (do, I) | S5, S6 | 2 |
+| (do, like) | S7 | 1 |
+| (am, Sam) | S1 | 1 |
+| (am, \</s\>) | S4 | 1 |
+| (Sam, like) | S3 | 1 |
+| (Sam, I) | S4 | 1 |
+| (Sam, \</s\>) | S1, S5, S7 | 3 |
+| (like, college) | S2, S6 | 2 |
+| (like, Sam) | S5, S7 | 2 |
+| (like, \</s\>) | — | 0 |
+| (college, \</s\>) | S2, S3, S6 | 3 |
+
+> [!TIP]
+> **Verification check:** Count of all bigrams starting with "like" = (like, college)=2 + (like, Sam)=2 + (like, \</s\>)=0 → total outgoing from "like" = 4. But C(like) = 5. The missing one is (like, college) in S3 → let me recount.
+>
+> S3: Do Sam **like college** → (like, college) ✓
+>
+> All "like" contexts: S2: I **like college**, S3: Sam **like college**, S5: I **like Sam**, S6: I **like college**, S7: do **like Sam**
+>
+> So: (like, college) = **3** (S2, S3, S6), (like, Sam) = **2** (S5, S7). Total = 5 ✓
+
+**Corrected bigram counts for "like":**
+
+| Bigram | Count |
+|---|---|
+| (like, college) | 3 |
+| (like, Sam) | 2 |
+
+---
+
+**Step 3: Conditional Probabilities**
+
+**Formula:** $P(w_2 | w_1) = \frac{C(w_1, w_2)}{C(w_1)}$
+
 **i) Predict next word for "like":**
-*   $P(college | like) = 2 / 5 = 0.4$
-*   $P(Sam | like) = 3 / 5 = 0.6$
-*   **Prediction:** Next word is **Sam** (Highest probability).
+
+| Next Word | C(like, w₂) | / C(like) | P(w₂ \| like) |
+|---|---|---|---|
+| college | 3 | / 5 | **0.60** ← HIGHEST |
+| Sam | 2 | / 5 | 0.40 |
+
+**★ Prediction: Next word after "like" = college** (P = 0.60)
 
 **ii) Predict next word for "Sam":**
-*   $P(I | Sam) = 1 / 5 = 0.2$
-*   $P(like | Sam) = 1 / 5 = 0.2$
-*   **Prediction:** Both `I` and `like` have equal probability (0.2). (Also, end of sentence `</s>` occurs 3 times, $P(</s> | Sam) = 3/5 = 0.6$, so theoretically end of sentence is most likely).
 
-**Which sentence is better?**
-Calculate sentence probability: $P(S) = P(w_1 | <s>) \times P(w_2 | w_1) ...$
+| Next Word | C(Sam, w₂) | / C(Sam) | P(w₂ \| Sam) |
+|---|---|---|---|
+| \</s\> | 3 | / 5 | **0.60** ← HIGHEST |
+| like | 1 | / 5 | 0.20 |
+| I | 1 | / 5 | 0.20 |
 
-**1) `<s> Sam I am </s>`**
-*   $P(Sam | <s>) = 1 / 7$
-*   $P(I | Sam) = 1 / 5$
-*   $P(am | I) = 2 / 6$
-*   Probability = $(1/7) \times (1/5) \times (2/6) = 0.0095$
+**★ Prediction: Next word after "Sam" = \</s\>** (end of sentence, P = 0.60)
+Among actual words: "like" and "I" are equally likely (P = 0.20 each)
 
-**2) `<s> I do like Sam </s>`**
-*   $P(I | <s>) = 3 / 7$
-*   $P(do | I) = 1 / 6$
-*   $P(like | do) = 1 / 1 = 1.0$ (assuming 'do' and 'Do' are treated separately, or combined: C(do/Do)=4, C(do/Do, like)=2. Let's assume case-sensitive based on data: C(do)=1, C(do, like)=1)
-*   $P(Sam | like) = 3 / 5$
-*   Probability = $(3/7) \times (1/6) \times 1.0 \times (3/5) = 0.0428$
+---
 
-**Conclusion:** Sentence 2 (`I do like Sam`) is better because its probability (0.0428) is higher than Sentence 1 (0.0095).
+**Step 4: Which sentence is better?**
+
+Sentence probability: $P(S) = \prod_{i} P(w_i | w_{i-1})$
+
+**Sentence 1: "\<s\> Sam I am \</s\>"**
+
+| Bigram | P(w₂ \| w₁) | Calculation |
+|---|---|---|
+| $P(Sam \| \langle s \rangle)$ | C(\<s\>, Sam)/C(\<s\>) = 1/7 | 0.1429 |
+| $P(I \| Sam)$ | C(Sam, I)/C(Sam) = 1/5 | 0.2000 |
+| $P(am \| I)$ | C(I, am)/C(I) = 2/6 | 0.3333 |
+| $P(\langle /s \rangle \| am)$ | C(am, \</s\>)/C(am) = 1/2 | 0.5000 |
+
+$$P(S_1) = 0.1429 \times 0.2000 \times 0.3333 \times 0.5000 = \mathbf{0.00476}$$
+
+**Sentence 2: "\<s\> I do like Sam \</s\>"**
+
+| Bigram | P(w₂ \| w₁) | Calculation |
+|---|---|---|
+| $P(I \| \langle s \rangle)$ | C(\<s\>, I)/C(\<s\>) = 3/7 | 0.4286 |
+| $P(do \| I)$ | C(I, do)/C(I) = 1/6 | 0.1667 |
+| $P(like \| do)$ | C(do, like)/C(do) = 1/4 | 0.2500 |
+| $P(Sam \| like)$ | C(like, Sam)/C(like) = 2/5 | 0.4000 |
+| $P(\langle /s \rangle \| Sam)$ | C(Sam, \</s\>)/C(Sam) = 3/5 | 0.6000 |
+
+$$P(S_2) = 0.4286 \times 0.1667 \times 0.2500 \times 0.4000 \times 0.6000 = \mathbf{0.004286}$$
+
+---
+
+**★ Comparison:**
+
+| Sentence | Probability |
+|---|---|
+| S1: "Sam I am" | **0.00476** ← HIGHER |
+| S2: "I do like Sam" | 0.00429 |
+
+> [!IMPORTANT]
+> **FINAL ANSWER:** Sentence 1 "\<s\> Sam I am \</s\>" is the **better** sentence with probability **0.00476** compared to Sentence 2's probability of 0.00429.
+>
+> Note: S1 has fewer words (3 vs 4), so fewer probability multiplications, which helps despite lower individual bigram probabilities. This demonstrates why shorter sentences often have higher bigram probabilities.
 
 ---
 
@@ -576,23 +914,40 @@ Calculate sentence probability: $P(S) = P(w_1 | <s>) \times P(w_2 | w_1) ...$
 
 ### ⚡ One-Liner Concept Summaries
 *   **Tokenization:** Chopping text into pieces.
-*   **Stemming:** Hacking off suffixes (fast, rough).
-*   **Lemmatization:** Dictionary-based root finding (slow, accurate).
-*   **Morphology:** Study of word formation (Inflectional = grammatical variation, Derivational = new word class).
-*   **FSA:** Recognizes valid words.
-*   **FST:** Parses words into surface and lexical tape.
-*   **POS Tagging:** Labeling Nouns, Verbs, etc.
-*   **HMM:** Hidden states = POS tags, Visible states = Words.
+*   **Stemming:** Hacking off suffixes (fast, rough, may give non-words).
+*   **Lemmatization:** Dictionary-based root finding (slow, accurate, always real words).
+*   **Morphology:** Study of word formation (Inflectional = grammatical variation, Derivational = new word/POS).
+*   **FSA:** Recognizes valid words (accepts/rejects).
+*   **FST:** Parses words into surface and lexical form (two tapes).
+*   **POS Tagging:** Labeling Nouns, Verbs, Adj etc.
+*   **HMM:** Hidden states = POS tags, Observed = Words. Uses Viterbi to decode.
+*   **N-gram:** Predicts next word using previous (N-1) words.
 
 ### 📐 Key Formulas
-| Metric | Formula |
+
+| Formula | Expression |
 | :--- | :--- |
-| **Bigram Probability** | $P(W_i \| W_{i-1}) = \frac{Count(W_{i-1}, W_i)}{Count(W_{i-1})}$ |
-| **HMM Viterbi State Prob**| $V_t(j) = \max_i [V_{t-1}(i) \times P(Tag_j \| Tag_i)] \times P(Word_t \| Tag_j)$ |
-| **Bayes Rule (HMM)** | $P(T\|W) \propto P(W\|T) \times P(T)$ |
+| **Bigram Probability** | $P(w_i \| w_{i-1}) = \frac{C(w_{i-1}, w_i)}{C(w_{i-1})}$ |
+| **Viterbi Init** | $V_1(j) = \pi(j) \times B(j, O_1)$ |
+| **Viterbi Recursion** | $V_t(j) = \max_i [V_{t-1}(i) \times A(i,j)] \times B(j, O_t)$ |
+| **HMM Goal** | $\hat{T} = \arg\max_T P(T) \times P(W\|T)$ |
+| **Sentence Prob (Bigram)** | $P(S) = \prod_{i=1}^{n} P(w_i \| w_{i-1})$ |
+| **Laplace Smoothing** | $P(w_i \| w_{i-1}) = \frac{C(w_{i-1}, w_i) + 1}{C(w_{i-1}) + V}$ |
+
+### 🎯 Viterbi Problem-Solving Checklist (for Exam)
+1. ☐ Write down all given matrices clearly (Transition A, Emission B, Initial π)
+2. ☐ Draw/create the trellis table (States × Words)
+3. ☐ Initialize: multiply π × emission for first word
+4. ☐ For each subsequent word: compute ALL paths to each state, pick MAX, multiply by emission
+5. ☐ Record backpointer at every cell
+6. ☐ At last word: pick state with highest value
+7. ☐ Backtrace through backpointers to get final tag sequence
+8. ☐ Write the final answer clearly: Word₁/Tag₁ Word₂/Tag₂ ...
 
 ### ⚠️ Common Exam Mistakes to Avoid
-1.  **Viterbi Numericals:** Forgetting to multiply the emission probability at the very end of the max transition calculation for each step.
-2.  **Stemming vs Lemma:** Writing that Stemming always produces a real word. (It doesn't. `caring` -> `car`).
-3.  **Bigram Denominator:** When finding $P(B|A)$, dividing by the count of $B$ instead of $A$. (Always divide by the history/first word count).
-4.  **Diagrams:** Explaining Porter Stemmer or FST without drawing block diagrams or state machines. (Examiners deduct marks for missing visual representation).
+1. **Viterbi:** Forgetting to multiply the **emission probability** after finding the max transition path. The formula is max(transition) **× emission**, not just max(transition).
+2. **Viterbi:** Not storing/showing **backpointers** — you MUST show which previous state gave the max, otherwise you can't backtrace.
+3. **Bigram Denominator:** When finding $P(B|A)$, divide by count of **A** (the history/conditioning word), NOT count of B.
+4. **Stemming vs Lemma:** Don't write that stemming always produces a real word. (e.g., `caring` → `car`).
+5. **Missing Trellis Table:** Always draw the summary trellis table — examiners award marks specifically for this.
+6. **Case Sensitivity in Bigrams:** Unless explicitly stated otherwise, treat "Do" and "do" as the same word.
